@@ -1,4 +1,4 @@
-name: Build Test APK (FOSS Debug)
+name: Build Test APK (FOSS)
 
 on:
   workflow_dispatch:
@@ -40,4 +40,36 @@ jobs:
         with:
           name: simpmusic-foss-debug-arm64
           path: androidApp/build/outputs/apk/debug/*arm64*.apk
+          retention-days: 7
+
+  build-foss-release-unsigned:
+    name: Build FOSS Release APK (arm64 only, unsigned)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: 'recursive'
+          ref: fix/offline-first-media
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: 21
+          distribution: "microsoft"
+          cache: 'gradle'
+
+      - name: Build FOSS Release APK (arm64-v8a only, unsigned)
+        run: |
+          echo "isFullBuild=false" >> ./gradle.properties
+          ./gradlew :androidApp:assembleRelease --no-configuration-cache -Pandroid.defaults.abiFilters=arm64-v8a
+
+      - name: Upload Unsigned Release APK (arm64 only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: simpmusic-foss-release-arm64-unsigned
+          path: androidApp/build/outputs/apk/release/*arm64*.apk
           retention-days: 7
